@@ -21,7 +21,7 @@ path = "src/lib.rs"
 arc-swap = "1"
 axum = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
-dns-lookup = "3"
+dns-lookup = "4"
 flate2 = "1"
 ipnet = "2"
 lru = "0.19"

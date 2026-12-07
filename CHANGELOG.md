@@ -14,6 +14,7 @@
 
 - **Breaking:** deployments using `--trusted-header` must add `--trusted-proxy <IP/CIDR>` for their reverse proxy, otherwise the socket address is used
 - Docker builder image updated to `rust:1.100-slim`
+- MSRV raised from 1.85 to 1.88 (required by `pest` → `psm` → `ar_archive_writer` after the dependency update)
 
 ## [1.4.1] - 2026-03-31
 

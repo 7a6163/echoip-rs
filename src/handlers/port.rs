@@ -24,6 +24,7 @@ pub async fn port_handler(
     // Port lookup does NOT honor ?ip= parameter (security: no remote port scanning)
     let ip = ip_util::extract_ip(
         &state.config.trusted_headers,
+        &state.config.trusted_proxies,
         &headers,
         None,
         Some(remote.0.ip()),

@@ -45,6 +45,7 @@ pub async fn build_response(
 ) -> Result<response::Response, AppError> {
     let ip = ip_util::extract_ip(
         &state.config.trusted_headers,
+        &state.config.trusted_proxies,
         headers,
         query_ip,
         remote_addr,

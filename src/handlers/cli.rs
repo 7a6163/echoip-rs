@@ -27,6 +27,7 @@ pub async fn ip_handler(
     let query_ip = query.get("ip").map(|s| s.as_str());
     let ip = crate::ip_util::extract_ip(
         &state.config.trusted_headers,
+        &state.config.trusted_proxies,
         &headers,
         query_ip,
         Some(remote.0.ip()),

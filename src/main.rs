@@ -104,6 +104,11 @@ async fn main() {
             "Trusting remote IP from header(s): {}",
             config.trusted_headers.join(", ")
         );
+        if config.trusted_proxies.is_empty() {
+            tracing::warn!(
+                "--trusted-header is ignored until --trusted-proxy names the proxies allowed to set it"
+            );
+        }
     }
     if config.cache_size > 0 {
         info!("Cache capacity set to {}", config.cache_size);

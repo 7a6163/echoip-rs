@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 use std::time::Duration;
 
+use ipnet::IpNet;
 use num_bigint::BigUint;
 use tokio::net::TcpStream;
 use tokio::time::timeout;
@@ -42,10 +43,6 @@ pub async fn lookup_port(ip: IpAddr, port: u16) -> bool {
         .unwrap_or(false)
 }
 
-pub fn ip_from_forwarded_for(value: &str) -> &str {
-    value.split_once(',').map_or(value, |(first, _)| first)
-}
-
 pub fn parse_ip(s: &str) -> Result<IpAddr, String> {
     let s = s.trim();
     if s.is_empty() {
@@ -80,30 +77,37 @@ pub fn parse_ip(s: &str) -> Result<IpAddr, String> {
 
 pub fn extract_ip(
     headers: &[String],
+    trusted_proxies: &[IpNet],
     header_map: &axum::http::HeaderMap,
     query_ip: Option<&str>,
     remote_addr: Option<IpAddr>,
 ) -> Result<IpAddr, String> {
     // Query parameter takes priority
-    if let Some(ip_str) = query_ip {
-        if !ip_str.is_empty() {
-            return parse_ip(ip_str);
-        }
+    if let Some(ip_str) = query_ip.filter(|s| !s.is_empty()) {
+        return parse_ip(ip_str);
     }
 
-    // Trusted headers
-    for header in headers {
-        if let Some(value) = header_map.get(header.as_str()) {
-            let value_str = value.to_str().unwrap_or("");
-            if value_str.is_empty() {
-                continue;
+    let is_proxy = |ip: IpAddr| {
+        let ip = ip.to_canonical();
+        trusted_proxies.iter().any(|net| net.contains(&ip))
+    };
+
+    // Forwarded headers are client-controlled unless the TCP peer is one of our proxies
+    if remote_addr.is_some_and(is_proxy) {
+        for header in headers {
+            // Rightmost hop not added by our own proxies; anything left of it is client-supplied
+            let hop = header_map
+                .get_all(header.as_str())
+                .iter()
+                .filter_map(|v| v.to_str().ok())
+                .flat_map(|v| v.split(','))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .rev()
+                .find(|s| parse_ip(s).map_or(true, |ip| !is_proxy(ip)));
+            if let Some(hop) = hop {
+                return parse_ip(hop);
             }
-            let ip_str = if header.eq_ignore_ascii_case("x-forwarded-for") {
-                ip_from_forwarded_for(value_str)
-            } else {
-                value_str
-            };
-            return parse_ip(ip_str);
         }
     }
 
@@ -148,16 +152,9 @@ mod tests {
     }
 
     #[test]
-    fn test_ip_from_forwarded_for() {
-        assert_eq!(ip_from_forwarded_for("1.3.3.7"), "1.3.3.7");
-        assert_eq!(ip_from_forwarded_for("1.3.3.7,4.2.4.2"), "1.3.3.7");
-        assert_eq!(ip_from_forwarded_for("1.3.3.7, 4.2.4.2"), "1.3.3.7");
-    }
-
-    #[test]
     fn test_extract_ip_from_query() {
         let headers = axum::http::HeaderMap::new();
-        let result = extract_ip(&[], &headers, Some("8.8.8.8"), None);
+        let result = extract_ip(&[], &[], &headers, Some("8.8.8.8"), None);
         assert_eq!(result.unwrap(), "8.8.8.8".parse::<IpAddr>().unwrap());
     }
 
@@ -165,26 +162,79 @@ mod tests {
     fn test_extract_ip_from_remote() {
         let headers = axum::http::HeaderMap::new();
         let remote: IpAddr = "192.168.1.1".parse().unwrap();
-        let result = extract_ip(&[], &headers, None, Some(remote));
+        let result = extract_ip(&[], &[], &headers, None, Some(remote));
         assert_eq!(result.unwrap(), remote);
+    }
+
+    fn proxy() -> (Vec<IpNet>, Option<IpAddr>) {
+        (
+            vec!["10.0.0.0/8".parse().unwrap()],
+            Some("10.0.0.2".parse().unwrap()),
+        )
     }
 
     #[test]
     fn test_extract_ip_from_trusted_header() {
         let mut headers = axum::http::HeaderMap::new();
-        headers.insert("x-real-ip", "10.0.0.1".parse().unwrap());
+        headers.insert("x-real-ip", "1.3.3.7".parse().unwrap());
         let trusted = vec!["x-real-ip".to_string()];
-        let result = extract_ip(&trusted, &headers, None, None);
-        assert_eq!(result.unwrap(), "10.0.0.1".parse::<IpAddr>().unwrap());
+        let (proxies, peer) = proxy();
+        let result = extract_ip(&trusted, &proxies, &headers, None, peer);
+        assert_eq!(result.unwrap(), "1.3.3.7".parse::<IpAddr>().unwrap());
     }
 
     #[test]
-    fn test_extract_ip_forwarded_for() {
+    fn test_extract_ip_header_ignored_from_untrusted_peer() {
         let mut headers = axum::http::HeaderMap::new();
-        headers.insert("x-forwarded-for", "1.2.3.4, 5.6.7.8".parse().unwrap());
+        headers.insert("x-forwarded-for", "127.0.0.2".parse().unwrap());
         let trusted = vec!["x-forwarded-for".to_string()];
-        let result = extract_ip(&trusted, &headers, None, None);
-        assert_eq!(result.unwrap(), "1.2.3.4".parse::<IpAddr>().unwrap());
+        let (proxies, _) = proxy();
+        let peer: IpAddr = "203.0.113.9".parse().unwrap();
+        assert_eq!(
+            extract_ip(&trusted, &proxies, &headers, None, Some(peer)).unwrap(),
+            peer
+        );
+        // No --trusted-proxy at all: headers are never honored
+        assert_eq!(
+            extract_ip(&trusted, &[], &headers, None, Some(peer)).unwrap(),
+            peer
+        );
+    }
+
+    #[test]
+    fn test_extract_ip_forwarded_for_rightmost_untrusted() {
+        let trusted = vec!["x-forwarded-for".to_string()];
+        let (proxies, peer) = proxy();
+        let client: IpAddr = "203.0.113.9".parse().unwrap();
+        // Appending proxy: spoofed leftmost entry, then real client, then an inner proxy hop
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            "x-forwarded-for",
+            "127.0.0.2, 203.0.113.9, 10.0.0.5".parse().unwrap(),
+        );
+        assert_eq!(
+            extract_ip(&trusted, &proxies, &headers, None, peer).unwrap(),
+            client
+        );
+        // Proxy adds a second header line instead of appending
+        let mut headers = axum::http::HeaderMap::new();
+        headers.append("x-forwarded-for", "127.0.0.2".parse().unwrap());
+        headers.append("x-forwarded-for", "203.0.113.9".parse().unwrap());
+        assert_eq!(
+            extract_ip(&trusted, &proxies, &headers, None, peer).unwrap(),
+            client
+        );
+    }
+
+    #[test]
+    fn test_extract_ip_ipv4_mapped_peer() {
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert("x-real-ip", "1.3.3.7".parse().unwrap());
+        let trusted = vec!["x-real-ip".to_string()];
+        let (proxies, _) = proxy();
+        let peer: IpAddr = "::ffff:10.0.0.2".parse().unwrap();
+        let result = extract_ip(&trusted, &proxies, &headers, None, Some(peer));
+        assert_eq!(result.unwrap(), "1.3.3.7".parse::<IpAddr>().unwrap());
     }
 
     #[test]
@@ -194,7 +244,7 @@ mod tests {
         let trusted = vec!["x-real-ip".to_string()];
         let remote: IpAddr = "192.168.1.1".parse().unwrap();
         // Query IP takes priority over header and remote
-        let result = extract_ip(&trusted, &headers, Some("8.8.8.8"), Some(remote));
+        let result = extract_ip(&trusted, &[], &headers, Some("8.8.8.8"), Some(remote));
         assert_eq!(result.unwrap(), "8.8.8.8".parse::<IpAddr>().unwrap());
     }
 
@@ -231,7 +281,7 @@ mod tests {
         let headers = axum::http::HeaderMap::new();
         let remote: IpAddr = "192.168.1.1".parse().unwrap();
         // Empty query string should fall through to remote
-        let result = extract_ip(&[], &headers, Some(""), Some(remote));
+        let result = extract_ip(&[], &[], &headers, Some(""), Some(remote));
         assert_eq!(result.unwrap(), remote);
     }
 
@@ -240,16 +290,16 @@ mod tests {
         let mut headers = axum::http::HeaderMap::new();
         headers.insert("x-real-ip", "".parse().unwrap());
         let trusted = vec!["x-real-ip".to_string()];
-        let remote: IpAddr = "192.168.1.1".parse().unwrap();
-        // Empty header should be skipped, fall through to remote
-        let result = extract_ip(&trusted, &headers, None, Some(remote));
-        assert_eq!(result.unwrap(), remote);
+        // Empty header from a trusted proxy should be skipped, fall through to remote
+        let (proxies, peer) = proxy();
+        let result = extract_ip(&trusted, &proxies, &headers, None, peer);
+        assert_eq!(result, Ok(peer.unwrap()));
     }
 
     #[test]
     fn test_extract_ip_no_source() {
         let headers = axum::http::HeaderMap::new();
-        let result = extract_ip(&[], &headers, None, None);
+        let result = extract_ip(&[], &[], &headers, None, None);
         assert!(result.is_err());
     }
 }

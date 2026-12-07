@@ -91,33 +91,45 @@ impl DbUpdater {
 
         // MaxMind databases (requires authentication)
         if self.auth.is_some() {
-            match self.download_maxmind("GeoLite2-Country").await {
-                Ok(path) => result.country_path = Some(path),
-                Err(e) => error!("Failed to download GeoLite2-Country: {e}"),
-            }
-            match self.download_maxmind("GeoLite2-City").await {
-                Ok(path) => result.city_path = Some(path),
-                Err(e) => error!("Failed to download GeoLite2-City: {e}"),
-            }
-            match self.download_maxmind("GeoLite2-ASN").await {
-                Ok(path) => result.asn_path = Some(path),
-                Err(e) => error!("Failed to download GeoLite2-ASN: {e}"),
-            }
+            result.country_path = self.or_installed(
+                self.download_maxmind("GeoLite2-Country").await,
+                "GeoLite2-Country.mmdb",
+            );
+            result.city_path = self.or_installed(
+                self.download_maxmind("GeoLite2-City").await,
+                "GeoLite2-City.mmdb",
+            );
+            result.asn_path = self.or_installed(
+                self.download_maxmind("GeoLite2-ASN").await,
+                "GeoLite2-ASN.mmdb",
+            );
         }
 
         // DB-IP Lite City (free, no key needed, has city + coordinates)
-        match self.download_dbip().await {
-            Ok(path) => result.dbip_city_path = Some(path),
-            Err(e) => error!("Failed to download DB-IP City: {e}"),
-        }
+        result.dbip_city_path =
+            self.or_installed(self.download_dbip().await, "dbip-city-lite.mmdb");
 
         // ip66.dev database (free fallback, country + ASN only)
-        match self.download_ip66().await {
-            Ok(path) => result.ip66_path = Some(path),
-            Err(e) => error!("Failed to download ip66.mmdb: {e}"),
-        }
+        result.ip66_path = self.or_installed(self.download_ip66().await, "ip66.mmdb");
 
         result
+    }
+
+    /// A failed or rejected update keeps serving the last validated copy in data_dir
+    /// (files only reach their final name via validate_mmdb + rename).
+    fn or_installed(
+        &self,
+        downloaded: Result<PathBuf, DbUpdateError>,
+        filename: &str,
+    ) -> Option<PathBuf> {
+        match downloaded {
+            Ok(path) => Some(path),
+            Err(e) => {
+                error!("Failed to download {filename}: {e}; keeping installed copy if present");
+                let installed = self.data_dir.join(filename);
+                installed.is_file().then_some(installed)
+            }
+        }
     }
 
     async fn download_maxmind(&self, edition_id: &str) -> Result<PathBuf, DbUpdateError> {
@@ -421,6 +433,27 @@ mod tests {
     }
 
     #[test]
+    fn test_or_installed_keeps_last_good_db() {
+        let dir = std::env::temp_dir().join("echoip_test_or_installed");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ip66.mmdb"), b"installed").unwrap();
+        let updater = DbUpdater::new(dir.clone(), None);
+        let failed = || Err(DbUpdateError::Validation("upstream down".into()));
+
+        assert_eq!(
+            updater.or_installed(failed(), "ip66.mmdb"),
+            Some(dir.join("ip66.mmdb"))
+        );
+        assert_eq!(updater.or_installed(failed(), "dbip-city-lite.mmdb"), None);
+        let fresh = dir.join("fresh.mmdb");
+        assert_eq!(
+            updater.or_installed(Ok(fresh.clone()), "ip66.mmdb"),
+            Some(fresh)
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
     fn test_validate_mmdb_invalid() {
         let tmp_dir = std::env::temp_dir();
         let tmp_file = tmp_dir.join("invalid_test.mmdb");
@@ -570,17 +603,56 @@ mod tests {
         std::fs::remove_file(&tmp).ok();
     }
 
+    /// Updater whose requests all fail offline: traffic goes to a closed local proxy port.
+    fn offline_updater(data_dir: PathBuf, auth: Option<MaxmindAuth>) -> DbUpdater {
+        let closed = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let client = reqwest::Client::builder()
+            .proxy(reqwest::Proxy::all(format!("http://{closed}")).unwrap())
+            .build()
+            .unwrap();
+        DbUpdater {
+            data_dir,
+            auth,
+            client,
+        }
+    }
+
     #[tokio::test]
     async fn test_download_all_no_auth() {
         let tmp_dir = std::env::temp_dir().join("echoip_test_download_no_auth");
-        let updater = DbUpdater::new(tmp_dir.clone(), None);
-        let result = updater.download_all().await;
+        let result = offline_updater(tmp_dir.clone(), None).download_all().await;
         // Without auth, MaxMind databases should not be downloaded
         assert!(result.country_path.is_none());
         assert!(result.city_path.is_none());
         assert!(result.asn_path.is_none());
-        // ip66 download will likely fail in test environment but shouldn't panic
         std::fs::remove_dir_all(&tmp_dir).ok();
+    }
+
+    #[tokio::test]
+    async fn test_download_all_failure_keeps_installed_dbs() {
+        let dir = std::env::temp_dir().join("echoip_test_download_all_keep");
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in [
+            "GeoLite2-Country.mmdb",
+            "GeoLite2-ASN.mmdb",
+            "dbip-city-lite.mmdb",
+        ] {
+            std::fs::write(dir.join(name), b"installed").unwrap();
+        }
+        let auth = MaxmindAuth::LegacyKey("dummy".into());
+        let result = offline_updater(dir.clone(), Some(auth))
+            .download_all()
+            .await;
+
+        assert_eq!(result.country_path, Some(dir.join("GeoLite2-Country.mmdb")));
+        assert_eq!(result.city_path, None);
+        assert_eq!(result.asn_path, Some(dir.join("GeoLite2-ASN.mmdb")));
+        assert_eq!(result.dbip_city_path, Some(dir.join("dbip-city-lite.mmdb")));
+        assert_eq!(result.ip66_path, None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

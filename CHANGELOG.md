@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.2] - 2026-12-07
+
+### Security
+
+- `--trusted-header` values are now only honored when the connection comes from a `--trusted-proxy`, and `X-Forwarded-For` uses the rightmost non-proxy address instead of the client-controlled leftmost one. Previously any client could choose the `/port` probe target and its reported IP ([GHSA-f9px-r8hh-m79q](https://github.com/7a6163/echoip-rs/security/advisories/GHSA-f9px-r8hh-m79q))
+- HTML page no longer renders the response JSON with `| safe`, so GeoIP, hostname and User-Agent strings are escaped ([GHSA-qjcp-cwpc-78vw](https://github.com/7a6163/echoip-rs/security/advisories/GHSA-qjcp-cwpc-78vw))
+- A failed or rejected database download keeps serving the previously installed copy instead of dropping it ([GHSA-mw6q-fq3p-8vq8](https://github.com/7a6163/echoip-rs/security/advisories/GHSA-mw6q-fq3p-8vq8))
+- Update dependencies to clear RustSec advisories: `rustls` 0.23.48, `rustls-webpki` 0.103.17, `webpki-roots` 1.0.12, `url` 2.5.9, `h2` 0.4.21, `quinn-proto` 0.11.19, `quinn-udp` 0.5.16, `crossbeam-epoch` 0.9.21, `tokio` 1.54.1, `lru` 0.19.2
+- Disable Tera's unused built-in filters, removing the unmaintained `chrono`/`chrono-tz` dependencies
+
+### Changed
+
+- **Breaking:** deployments using `--trusted-header` must add `--trusted-proxy <IP/CIDR>` for their reverse proxy, otherwise the socket address is used
+- Docker builder image updated to `rust:1.100-slim`
+- MSRV raised from 1.85 to 1.88 (required by `pest` → `psm` → `ar_archive_writer` after the dependency update)
+
 ## [1.4.1] - 2026-03-31
 
 ### Fixed

@@ -1,4 +1,5 @@
 use clap::Parser;
+use ipnet::IpNet;
 
 #[derive(Parser, Debug, Clone)]
 #[command(name = "echoip", about = "IP address lookup service")]
@@ -47,6 +48,10 @@ pub struct Config {
     #[arg(short = 'H', long = "trusted-header")]
     pub trusted_headers: Vec<String>,
 
+    /// Proxy IP/CIDR allowed to set trusted headers (repeatable)
+    #[arg(long = "trusted-proxy", value_parser = parse_proxy)]
+    pub trusted_proxies: Vec<IpNet>,
+
     /// Path to ip66.dev MMDB database
     #[arg(long = "ip66-db")]
     pub ip66_db: Option<String>,
@@ -62,6 +67,12 @@ pub struct Config {
     /// Disable automatic database download on startup
     #[arg(long = "no-auto-download")]
     pub no_auto_download: bool,
+}
+
+fn parse_proxy(s: &str) -> Result<IpNet, String> {
+    s.parse::<IpNet>()
+        .or_else(|_| s.parse::<std::net::IpAddr>().map(IpNet::from))
+        .map_err(|_| format!("invalid IP or CIDR: {s}"))
 }
 
 impl Config {
@@ -93,6 +104,7 @@ mod tests {
             profile: false,
             sponsor: false,
             trusted_headers: vec![],
+            trusted_proxies: vec![],
             ip66_db: None,
             data_dir: "data".into(),
             update_interval: 0,
@@ -115,11 +127,23 @@ mod tests {
             profile: false,
             sponsor: false,
             trusted_headers: vec![],
+            trusted_proxies: vec![],
             ip66_db: None,
             data_dir: "data".into(),
             update_interval: 0,
             no_auto_download: true,
         };
         assert_eq!(config.listen_addr(), "127.0.0.1:3000");
+    }
+
+    #[test]
+    fn test_parse_proxy() {
+        assert_eq!(parse_proxy("10.0.0.0/8").unwrap().to_string(), "10.0.0.0/8");
+        assert_eq!(
+            parse_proxy("127.0.0.1").unwrap().to_string(),
+            "127.0.0.1/32"
+        );
+        assert_eq!(parse_proxy("::1").unwrap().to_string(), "::1/128");
+        assert!(parse_proxy("nope").is_err());
     }
 }

@@ -83,7 +83,7 @@ Pass `-4` or `-6` to your client to switch between IPv4 and IPv6 lookup.
 
 ## Building
 
-Requires [Rust](https://www.rust-lang.org/tools/install) 1.85+.
+Requires [Rust](https://www.rust-lang.org/tools/install) 1.88+.
 
 ```
 cargo build --release
@@ -166,6 +166,7 @@ Options:
   -P, --profile                          Enable profiling/debug handlers
   -s, --sponsor                          Show sponsor logo
   -H, --trusted-header <TRUSTED_HEADER>  Headers to trust for remote IP (repeatable)
+      --trusted-proxy <TRUSTED_PROXIES>  Proxy IP/CIDR allowed to set trusted headers (repeatable)
       --ip66-db <IP66_DB>                Path to ip66.dev MMDB database
   -d, --data-dir <DATA_DIR>              Directory for auto-downloaded databases [default: data]
       --update-interval <HOURS>          Auto-update interval in hours (0 to disable) [default: 0]
@@ -244,7 +245,10 @@ For production with MaxMind GeoIP2, add environment variables:
       - --cache-size=8192
       - --update-interval=24
       - --trusted-header=X-Forwarded-For
+      - --trusted-proxy=172.16.0.0/12 # your reverse proxy's address (Docker networks by default)
 ```
+
+`--trusted-header` is only honored for connections from a `--trusted-proxy`, and for `X-Forwarded-For` the rightmost address not belonging to a trusted proxy is used. Without `--trusted-proxy`, headers are ignored and the socket address is used.
 
 ## License
 

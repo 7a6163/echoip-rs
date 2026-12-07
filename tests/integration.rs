@@ -78,6 +78,7 @@ mod helpers {
             profile: false,
             sponsor: false,
             trusted_headers: vec![],
+            trusted_proxies: vec![],
             ip66_db: None,
             data_dir: "data".into(),
             update_interval: 0,
@@ -421,10 +422,15 @@ async fn test_cache_disabled() {
     assert_eq!(stats["capacity"], 0);
 }
 
+fn localhost_proxy() -> Vec<ipnet::IpNet> {
+    vec!["127.0.0.1/32".parse().unwrap()]
+}
+
 #[tokio::test]
 async fn test_trusted_header() {
     let config = Config {
         trusted_headers: vec!["X-Real-IP".to_string()],
+        trusted_proxies: localhost_proxy(),
         ..test_config()
     };
     let base = start_server(Arc::new(TestDb), config).await;
@@ -441,7 +447,7 @@ async fn test_trusted_header() {
 }
 
 #[tokio::test]
-async fn test_forwarded_for_first_ip() {
+async fn test_trusted_header_ignored_without_trusted_proxy() {
     let config = Config {
         trusted_headers: vec!["X-Forwarded-For".to_string()],
         ..test_config()
@@ -451,12 +457,70 @@ async fn test_forwarded_for_first_ip() {
     let client = reqwest::Client::new();
     let resp = client
         .get(format!("{base}/ip"))
+        .header("X-Forwarded-For", "1.2.3.4")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.text().await.unwrap(), "127.0.0.1\n");
+}
+
+#[tokio::test]
+async fn test_forwarded_for_rightmost_untrusted() {
+    let config = Config {
+        trusted_headers: vec!["X-Forwarded-For".to_string()],
+        trusted_proxies: localhost_proxy(),
+        ..test_config()
+    };
+    let base = start_server(Arc::new(TestDb), config).await;
+
+    // The client-supplied leftmost entry is ignored; the proxy-appended one wins
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/ip"))
         .header("X-Forwarded-For", "1.2.3.4, 5.6.7.8")
         .send()
         .await
         .unwrap();
     let body = resp.text().await.unwrap();
-    assert_eq!(body, "1.2.3.4\n");
+    assert_eq!(body, "5.6.7.8\n");
+}
+
+#[tokio::test]
+async fn test_port_ignores_spoofed_forwarded_for() {
+    let config = Config {
+        trusted_headers: vec!["X-Forwarded-For".to_string()],
+        ..test_config()
+    };
+    let base = start_server(Arc::new(TestDb), config).await;
+
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/port/9"))
+        .header("X-Forwarded-For", "127.0.0.2")
+        .send()
+        .await
+        .unwrap();
+    let json: serde_json::Value = serde_json::from_str(&resp.text().await.unwrap()).unwrap();
+    assert_eq!(json["ip"], "127.0.0.1");
+}
+
+#[tokio::test]
+async fn test_port_rejects_invalid_ip_from_trusted_proxy() {
+    let config = Config {
+        trusted_headers: vec!["X-Forwarded-For".to_string()],
+        trusted_proxies: localhost_proxy(),
+        ..test_config()
+    };
+    let base = start_server(Arc::new(TestDb), config).await;
+
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/port/9"))
+        .header("X-Forwarded-For", "not-an-ip")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
@@ -520,6 +584,43 @@ async fn test_html_handler_with_query_ip() {
     assert_eq!(resp.status().as_u16(), 200);
     let body = resp.text().await.unwrap();
     assert!(body.contains("8.8.8.8"));
+}
+
+struct MarkupDb;
+
+impl echoip::geo::GeoProvider for MarkupDb {
+    fn country(&self, _ip: IpAddr) -> Option<echoip::geo::Country> {
+        Some(echoip::geo::Country {
+            name: "<svg/onload=alert(1)>".into(),
+            iso: "EB".into(),
+            is_eu: false,
+        })
+    }
+    fn city(&self, _ip: IpAddr) -> Option<echoip::geo::City> {
+        None
+    }
+    fn asn(&self, _ip: IpAddr) -> Option<echoip::geo::Asn> {
+        None
+    }
+    fn is_empty(&self) -> bool {
+        false
+    }
+}
+
+#[tokio::test]
+async fn test_html_escapes_geo_strings() {
+    let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
+    let tera = tera::Tera::new(&format!("{template_dir}/*")).expect("failed to load templates");
+    let config = Config {
+        template: template_dir,
+        ..test_config()
+    };
+    let base = start_server_with_tera(Arc::new(MarkupDb), config, Some(Arc::new(tera))).await;
+
+    let (body, status) = http_get(&base, "text/html", "Mozilla/5.0").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!body.contains("<svg"), "geo string rendered as raw markup");
+    assert!(body.contains("&lt;svg"));
 }
 
 #[tokio::test]

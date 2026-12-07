@@ -179,7 +179,7 @@ Density is moderate and data-forward. The pass and board sit in a two-column she
 A cool ink-to-paper neutral ramp with one signal yellow; light and dark themes swap through `prefers-color-scheme` on the same token names.
 
 ### Primary
-- **Gate Alert Yellow** (`alert`): the only chromatic color. Marks change and nothing else: the looked-up status chip, the `?ip=` mark in every board command and caption, text selection, the lookup button's pressed state, the input caret, and focus rings on dark surfaces (top bar, board, and everything in dark mode). Text on it is always ink.
+- **Gate Alert Yellow** (`alert`): the only chromatic color. Marks change and nothing else: the looked-up status chip, the `?ip=` mark in every board command and caption, text selection, the lookup button's pressed state, the input caret, and focus rings on dark surfaces (top bar, board, and everything in dark mode). Text on it is always ink. In dark mode the `?ip=` marks drop the fill and become alert-yellow text, so a column of nine marks does not outshout the address.
 
 ### Neutral
 - **Ink** (`ink`): top bar ground, light-mode text and focus ring, and the text color on every yellow surface. It is also the dark-mode page ground.
@@ -195,7 +195,7 @@ A cool ink-to-paper neutral ramp with one signal yellow; light and dark themes s
 - **Bar Field** (`bar-field`): the lookup input well inside the top bar.
 
 ### Named Rules
-**The Changed Gate Rule.** Alert yellow means "this differs from the default answer". It never decorates, never fills a panel, and never carries text other than ink.
+**The Changed Gate Rule.** Alert yellow means "this differs from the default answer". It never decorates, never fills a panel, and never carries text other than ink. The one exception is the dark-mode `?ip=` mark, which is yellow text with no fill.
 
 **The Two Materials Rule.** Human-facing answers sit on pass stock; machine-facing output (commands, responses, JSON) sits on slate. A new surface picks one by audience, not by taste.
 
@@ -269,7 +269,7 @@ Compact, uppercase and mono, living only in the ink top bar.
 - **Style:** top-bar links in label type, board-dim at rest, board-text on hover, no underline. On phones the host name hides, the lookup form takes a full row, and nav shifts right.
 
 ### Departures Board (signature)
-Each row pairs a selectable `curl` path (whole command selected on click) with its live response in mono 600. Response cells flap in once on load (0.55s `--ease`, rotateX from -80deg, 50ms stagger, capped at 0.35s), only under `prefers-reduced-motion: no-preference`. On an explicit lookup every path carries an alert-yellow `?ip=` mark.
+Each row pairs a selectable `curl` path (whole command selected on click) with its live response in mono 600. Response cells flap in once on load (0.55s `--ease`, rotateX from -80deg, 50ms stagger, capped at 0.35s), only under `prefers-reduced-motion: no-preference`. On an explicit lookup every path carries an alert-yellow `?ip=` mark: filled in light mode, yellow text only in dark mode.
 
 ### FAQ Disclosure
 Native `details` with a perforation-grey top rule, 600-weight question, and a CSS-drawn chevron that rotates over 0.2s. Hover underlines the question in link-line.

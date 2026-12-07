@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "html/index.html"
+        ],
+        "createdAt": "2026-12-07T09:04:37.099Z",
+        "reason": "agent: detector reads the raw Tera template without its {% include %} stylesheet; rendered h1 is 52-72px mono, h2 20px, body 16px"
+      }
+    ]
+  }
+}

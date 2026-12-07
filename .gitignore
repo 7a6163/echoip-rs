@@ -1,2 +1,8 @@
 /target
 /data
+
+# Impeccable local design artifacts (sketches, screenshots, runtime state)
+/.impeccable/mocks/
+/.impeccable/review/
+/.impeccable/decision-payload.json
+/.impeccable/hook.cache.json

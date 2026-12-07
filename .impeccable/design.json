@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: echoip",
+  "extensions": {
+    "colorMeta": {
+      "alert": { "role": "primary", "displayName": "Gate Alert Yellow", "canonical": "#ffd400", "tonalRamp": ["#3d3300", "#5c4d00", "#806b00", "#a68b00", "#ccab00", "#ffd400", "#ffe566", "#fff4bf"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#0b0d10", "tonalRamp": ["#0b0d10", "#1c2127", "#343c46", "#5c6269", "#8a9098", "#b3b8bf", "#d5d8dc", "#eef0f2"] },
+      "slate": { "role": "neutral", "displayName": "Slate", "canonical": "#1c2127", "tonalRamp": ["#0b0d10", "#13171b", "#1c2127", "#2f363f", "#3d454f", "#5c6269", "#a3aab3", "#eef0f2"] },
+      "ground": { "role": "neutral", "displayName": "Panel Ground", "canonical": "#e6e8eb" },
+      "stock": { "role": "neutral", "displayName": "Pass Stock", "canonical": "#ffffff" },
+      "steel": { "role": "neutral", "displayName": "Steel", "canonical": "#5c6269" },
+      "rule": { "role": "neutral", "displayName": "Hairline Rule", "canonical": "#d5d8dc" },
+      "perf": { "role": "neutral", "displayName": "Perforation Grey", "canonical": "#b3b8bf" },
+      "link-line": { "role": "neutral", "displayName": "Underline Grey", "canonical": "#8a9098" },
+      "board-text": { "role": "neutral", "displayName": "Board Text", "canonical": "#eef0f2" },
+      "board-dim": { "role": "neutral", "displayName": "Board Dim", "canonical": "#a3aab3" },
+      "board-rule": { "role": "neutral", "displayName": "Board Rule", "canonical": "#2f363f" },
+      "board-line": { "role": "neutral", "displayName": "Board Line", "canonical": "#3d454f" },
+      "bar-field": { "role": "neutral", "displayName": "Bar Field", "canonical": "#161a1f" },
+      "placeholder": { "role": "neutral", "displayName": "Placeholder Grey", "canonical": "#8d949d" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The IP address only, container-sized on the pass." },
+      "display-v6": { "displayName": "Display (IPv6)", "purpose": "Smaller display step so a full IPv6 address fits the pass." },
+      "headline": { "displayName": "Headline", "purpose": "Country ISO code in the pass stub." },
+      "title": { "displayName": "Title", "purpose": "Panel, board and section headings, uppercase." },
+      "body": { "displayName": "Body", "purpose": "Prose, FAQ, notes. Sans only here." },
+      "value": { "displayName": "Value", "purpose": "Pass and stub field values, tabular mono." },
+      "code": { "displayName": "Code", "purpose": "Board paths, captions, JSON." },
+      "label": { "displayName": "Label", "purpose": "Field names, chips, column heads, nav; uppercase, tracked." }
+    },
+    "themes": {
+      "mechanism": "prefers-color-scheme: dark overrides the same custom properties on :root",
+      "darkOverrides": { "--ground": "#0b0d10", "--stock": "#222930", "--text": "#eef0f2", "--steel": "#a8afb8", "--rule": "#343c46", "--perf": "#505a66", "--link-line": "#6b737d", "--focus": "#ffd400", "--board": "#13171b", "--board-rule": "#242a31", "--board-line": "#333b45" }
+    },
+    "shadows": [
+      { "name": "panel-lift", "value": "0 1px 2px rgba(11, 13, 16, 0.06), 0 12px 28px -16px rgba(11, 13, 16, 0.28)", "purpose": "Pass, map panel and board only (light)." },
+      { "name": "panel-lift-dark", "value": "0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 28px -16px rgba(0, 0, 0, 0.8)", "purpose": "Same panels in dark mode." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Every transition and the board flap." },
+      { "name": "control-color", "value": "0.15s", "purpose": "Top-bar button and reset color changes." },
+      { "name": "disclosure", "value": "0.2s", "purpose": "FAQ chevron rotation." },
+      { "name": "board-flap", "value": "0.55s, rotateX(-80deg) to 0, 50ms stagger capped at 0.35s", "purpose": "Board response cells flap in once on load; reduced-motion: none." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "40rem", "purpose": "Viewport max-width: hide host, lookup takes full row." },
+      { "name": "wide", "value": "64rem", "purpose": "Viewport min-width: two-column sheet." },
+      { "name": "pass-narrow", "value": "40rem", "purpose": "Pass container max-width: stub drops below body." },
+      { "name": "board-narrow", "value": "24rem", "purpose": "Board container max-width: table rows stack." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Look Up Button",
+      "kind": "button",
+      "refersTo": "button-lookup",
+      "description": "Primary action in the ink top bar; flashes alert yellow when pressed.",
+      "html": "<div class=\"ds-bar\"><button class=\"ds-btn-lookup\">Look up</button></div>",
+      "css": ".ds-bar { background: var(--bar, #0b0d10); padding: 0.75rem; display: inline-flex; } .ds-btn-lookup { height: 2.5rem; padding: 0 1rem; font: 600 0.8125rem var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink, #0b0d10); background: #e6e8eb; border: 0; border-radius: 6px; cursor: pointer; transition: background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-lookup:hover { background: #ffffff; } .ds-btn-lookup:active { background: var(--alert, #ffd400); } .ds-btn-lookup:focus-visible { outline: 2px solid var(--alert, #ffd400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Reset Button",
+      "kind": "button",
+      "refersTo": "button-reset",
+      "description": "Outline secondary action shown only after an explicit lookup.",
+      "html": "<div class=\"ds-bar\"><a class=\"ds-btn-reset\" href=\"#\">Reset</a></div>",
+      "css": ".ds-bar { background: var(--bar, #0b0d10); padding: 0.75rem; display: inline-flex; } .ds-btn-reset { height: 2.5rem; padding: 0 1rem; display: inline-flex; align-items: center; font: 600 0.8125rem var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--bar-text, #eef0f2); border: 1px solid var(--bar-line, #3d454f); border-radius: 6px; text-decoration: none; transition: border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-reset:hover { border-color: var(--bar-text, #eef0f2); } .ds-btn-reset:focus-visible { outline: 2px solid var(--alert, #ffd400); outline-offset: 2px; }"
+    },
+    {
+      "name": "Lookup Input",
+      "kind": "input",
+      "refersTo": "lookup-input",
+      "description": "Mono address field in the top bar with an alert-yellow caret and focus ring.",
+      "html": "<div class=\"ds-bar\"><input class=\"ds-input-lookup\" type=\"text\" placeholder=\"IPv4 or IPv6 address\" value=\"203.0.113.7\"></div>",
+      "css": ".ds-bar { background: var(--bar, #0b0d10); padding: 0.75rem; display: flex; } .ds-input-lookup { flex: 1; height: 2.5rem; padding: 0 0.75rem; font: 0.9375rem var(--mono, ui-monospace, Menlo, monospace); color: var(--bar-text, #eef0f2); background: var(--bar-field, #161a1f); border: 1px solid var(--bar-line, #3d454f); border-radius: 6px; caret-color: var(--alert, #ffd400); } .ds-input-lookup::placeholder { color: #8d949d; } .ds-input-lookup:focus-visible { outline: 2px solid var(--alert, #ffd400); outline-offset: 1px; border-color: transparent; }"
+    },
+    {
+      "name": "Top Bar Navigation",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Ink shell bar with wordmark, host and mono section links.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#\">echoip<span class=\"ds-host\">example.net</span></a><nav class=\"ds-nav\"><a href=\"#\">Commands</a><a href=\"#\">JSON</a><a href=\"#\">FAQ</a></nav></header>",
+      "css": ".ds-topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 2rem; padding: 0.75rem 1.5rem; background: var(--bar, #0b0d10); color: var(--bar-text, #eef0f2); border-bottom: 1px solid var(--bar-line, #3d454f); } .ds-brand { display: flex; align-items: baseline; gap: 0.75rem; font: 700 1.125rem system-ui, sans-serif; letter-spacing: -0.01em; color: inherit; text-decoration: none; } .ds-host { font: 400 0.8125rem var(--mono, ui-monospace, Menlo, monospace); color: var(--bar-dim, #a3aab3); } .ds-nav { display: flex; gap: 1.5rem; } .ds-nav a { font: 600 0.75rem var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bar-dim, #a3aab3); text-decoration: none; padding: 0.5rem 0; } .ds-nav a:hover { color: var(--bar-text, #eef0f2); } .ds-nav a:focus-visible { outline: 2px solid var(--alert, #ffd400); outline-offset: 2px; border-radius: 2px; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Outlined for the caller's own address; alert yellow for a looked-up address.",
+      "html": "<span class=\"ds-chip\">Your address</span> <span class=\"ds-chip ds-chip-lookup\">Looked-up address</span>",
+      "css": ".ds-chip { display: inline-block; font: 600 0.75rem/1 var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text, #0b0d10); border: 1px solid currentColor; border-radius: 4px; padding: 0.3rem 0.5rem; white-space: nowrap; } .ds-chip-lookup { background: var(--alert, #ffd400); color: var(--ink, #0b0d10); border-color: var(--alert, #ffd400); }"
+    },
+    {
+      "name": "Boarding Pass",
+      "kind": "card",
+      "refersTo": "pass",
+      "description": "White pass stock with display IP, hairline cells, and a perforated stub with punched notches.",
+      "html": "<div class=\"ds-stage\"><section class=\"ds-pass\"><div class=\"ds-pass-main\"><span class=\"ds-label\">IPv4 address</span><p class=\"ds-ip\">203.0.113.7</p><dl class=\"ds-cells\"><div class=\"ds-cell\"><dt class=\"ds-label\">City</dt><dd>Oslo</dd></div><div class=\"ds-cell\"><dt class=\"ds-label\">ASN</dt><dd>AS64500</dd></div></dl></div><div class=\"ds-stub\"><span class=\"ds-label\">Country</span><span class=\"ds-dest\">NO</span><span>Norway</span></div></section></div>",
+      "css": ".ds-stage { background: var(--ground, #e6e8eb); padding: 1.5rem; } .ds-pass { display: flex; background: var(--stock, #ffffff); color: var(--text, #0b0d10); border-radius: 12px; box-shadow: 0 1px 2px rgba(11,13,16,0.06), 0 12px 28px -16px rgba(11,13,16,0.28); overflow: hidden; font-family: system-ui, sans-serif; } .ds-pass-main { flex: 1; padding: 1.5rem 1.5rem 0; } .ds-label { display: block; font: 600 0.75rem var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel, #5c6269); } .ds-ip { margin: 1.25rem 0 1.5rem; font: 700 3rem/1 var(--mono, ui-monospace, Menlo, monospace); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; } .ds-cells { margin: 0 -1.5rem; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule, #d5d8dc); } .ds-cell { padding: 0.875rem 1.5rem 1rem; } .ds-cell + .ds-cell { border-left: 1px solid var(--rule, #d5d8dc); } .ds-cell dd { margin: 0.375rem 0 0; font: 600 1rem var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; } .ds-stub { position: relative; flex: 0 0 12rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; border-left: 2px dashed var(--perf, #b3b8bf); font-weight: 600; } .ds-stub::before, .ds-stub::after { content: \"\"; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--ground, #e6e8eb); } .ds-stub::before { top: -10px; } .ds-stub::after { bottom: -10px; } .ds-dest { font: 700 3rem/1 var(--mono, ui-monospace, Menlo, monospace); letter-spacing: -0.02em; }"
+    },
+    {
+      "name": "Departures Board",
+      "kind": "custom",
+      "refersTo": "board",
+      "description": "Slate panel of curl paths and live responses; the ?ip= segment is lit yellow on a lookup.",
+      "html": "<section class=\"ds-board\"><h2 class=\"ds-board-title\">Commands</h2><table class=\"ds-board-table\"><thead><tr><th>Path</th><th>Response</th></tr></thead><tbody><tr><td><code>/country<mark class=\"ds-mark\">?ip=203.0.113.7</mark></code></td><td>Norway</td></tr><tr><td><code>/asn<mark class=\"ds-mark\">?ip=203.0.113.7</mark></code></td><td>AS64500</td></tr></tbody></table></section>",
+      "css": ".ds-board { background: var(--board, #1c2127); color: var(--board-text, #eef0f2); border-radius: 12px; box-shadow: 0 1px 2px rgba(11,13,16,0.06), 0 12px 28px -16px rgba(11,13,16,0.28); padding: 0.25rem 1.5rem 1.25rem; } .ds-board-title { margin: 0; padding: 1rem 0 0.75rem; font: 700 1.25rem/1.2 var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.08em; text-transform: uppercase; } .ds-board-table { width: 100%; border-collapse: collapse; font-family: var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; } .ds-board-table th { text-align: left; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--board-dim, #a3aab3); padding: 0.5rem 0; border-bottom: 1px solid var(--board-line, #3d454f); } .ds-board-table td { padding: 0.75rem 0; border-bottom: 1px solid var(--board-rule, #2f363f); font-size: 0.875rem; } .ds-board-table td + td, .ds-board-table th + th { padding-left: 1rem; font-weight: 600; } .ds-board-table code { font-size: 0.8125rem; } .ds-mark { background: var(--alert, #ffd400); color: var(--ink, #0b0d10); padding: 0 0.15em; border-radius: 2px; } @media (prefers-reduced-motion: no-preference) { @keyframes ds-flap { from { transform: perspective(24rem) rotateX(-80deg); opacity: 0.25; } } .ds-board-table tbody td:last-child { animation: ds-flap 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 50% 0; } .ds-board-table tbody tr:nth-child(2) td:last-child { animation-delay: 0.05s; } }"
+    },
+    {
+      "name": "Code Block",
+      "kind": "card",
+      "refersTo": "code-block",
+      "description": "Slate figure for live JSON; the dashed variant marks an illustrative example.",
+      "html": "<figure class=\"ds-code\"><figcaption><code>curl example.net/json</code></figcaption><pre><code>{\n  \"ip\": \"203.0.113.7\",\n  \"country\": \"Norway\"\n}</code></pre></figure>",
+      "css": ".ds-code { margin: 0; background: var(--board, #1c2127); color: var(--board-text, #eef0f2); border-radius: 12px; overflow: hidden; } .ds-code figcaption { padding: 0.875rem 1.25rem; border-bottom: 1px solid var(--board-rule, #2f363f); color: var(--board-dim, #a3aab3); font: 600 0.8125rem var(--mono, ui-monospace, Menlo, monospace); letter-spacing: 0.04em; } .ds-code pre { margin: 0; padding: 1rem 1.25rem 1.25rem; font: 0.8125rem/1.6 var(--mono, ui-monospace, Menlo, monospace); overflow: auto; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Boarding Pass and the Gate Board",
+    "overview": "The lookup answer is a travel document. The visitor's IP is printed on a white pass like a flight number, the location fields are its labeled segments, and a perforated stub carries the destination country. Beside it, a slate departures board posts every plain-text endpoint with its live response. The page reads as two objects on a counter, a document you hold and a board you read, under an ink top bar that acts as the terminal shell.\n\nThe world is cool, neutral and printed. Ink, slate and steel greys carry everything; a single alert yellow is held back for change: a looked-up address, the `?ip=` segment of a command, a selection. Type splits by job: system monospace for every label, value and heading, system sans only for prose. No web fonts are loaded; the system stacks are a product constraint, not a placeholder.\n\nDensity is moderate and data-forward. The pass and board sit in a two-column sheet on wide screens and stack (pass, map, board) on phones. Below the fold, the JSON record and FAQ continue the same ink-and-slate materials at a quieter volume.",
+    "keyCharacteristics": [
+      "White pass stock on a cool grey ground; slate board for machine output.",
+      "Monospace, uppercase, tracked labels; tabular monospace values.",
+      "One alert yellow, reserved for change.",
+      "Perforated dashed stub edge with punched notches as the signature form.",
+      "Hairline-ruled cells instead of boxed fields.",
+      "One authored motion: board responses flap into place once on load."
+    ],
+    "rules": [
+      { "name": "The Changed Gate Rule", "body": "Alert yellow means \"this differs from the default answer\". It never decorates, never fills a panel, and never carries text other than ink.", "section": "colors" },
+      { "name": "The Two Materials Rule", "body": "Human-facing answers sit on pass stock; machine-facing output (commands, responses, JSON) sits on slate. A new surface picks one by audience, not by taste.", "section": "colors" },
+      { "name": "The Mono-For-Data Rule", "body": "Anything a machine could return (addresses, codes, coordinates, numbers, paths) is set in tabular monospace. Sans is for sentences only.", "section": "typography" },
+      { "name": "The Counter-Top Rule", "body": "Only the top-level panels are lifted. Inside a panel, structure comes from hairline rules, never from nested shadows or nested cards.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** set every label in mono 600 at 0.75rem, uppercase, 0.12em tracking, and every value in tabular mono.",
+      "**Do** reserve alert yellow for change: looked-up state, `?ip=` marks, selection, pressed and dark-surface focus.",
+      "**Do** put human answers on pass stock and machine output on slate.",
+      "**Do** divide fields with 1px hairlines and let the cell grid bleed to the panel edge.",
+      "**Do** switch themes through the same token names under `prefers-color-scheme`; on yellow, always use ink text.",
+      "**Do** gate every animation behind `prefers-reduced-motion: no-preference`; the board flap is the only entrance motion."
+    ],
+    "donts": [
+      "**Don't** load web fonts or external assets; system stacks only.",
+      "**Don't** use yellow as a decorative accent, panel fill, or for text.",
+      "**Don't** nest cards or shadows inside a panel; only the pass, map and board are lifted.",
+      "**Don't** add a second chromatic color; status beyond change is carried by weight, border and position.",
+      "**Don't** use a blue primary button or a white hero card holding a key/value table; the pass and board replace them."
+    ]
+  }
+}

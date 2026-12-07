@@ -2,207 +2,208 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>{{ Host }} &mdash; IP Lookup</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Find your public IP address, geolocation, and network information.">
+    <title>{{ IP }} &mdash; {{ Host }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Your public IP address, its approximate location and network, and the curl commands that return them.">
+    <meta name="color-scheme" content="light dark">
     {% include "styles.html" %}
   </head>
   <body>
-    <div class="topbar"></div>
-    <div class="wrap">
-
-      <nav class="header">
-        <div class="header-title"><span>&gt;</span> curl {{ Host }}</div>
-        <div class="header-links">
-          <a href="#details">Details</a>
-          <a href="#api">API</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">echoip<span class="brand-host">{{ Host }}</span></a>
+        <nav class="topnav" aria-label="Sections">
+          <a href="#board">Commands</a>
+          <a href="#json">JSON</a>
           <a href="#faq">FAQ</a>
-        </div>
-      </nav>
-
-      <!-- Lookup -->
-      <div class="lookup-card">
-        <div class="lookup-label">Your IP Address</div>
-        <form class="lookup-form" action="/" method="GET">
-          <input class="lookup-input" type="text" name="ip" value="{{ IP }}">
-          <button class="lookup-btn" type="submit">Lookup</button>
-          {% if ExplicitLookup %}
-          <a class="lookup-btn lookup-btn-outline" href="/">Reset</a>
-          {% endif %}
+        </nav>
+        <form class="lookup" action="/" method="GET" role="search">
+          <label class="visually-hidden" for="lookup-ip">IP address to look up</label>
+          <input id="lookup-ip" type="text" name="ip" value="{{ IP }}" placeholder="IPv4 or IPv6 address" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="submit">Look up</button>
+          {% if ExplicitLookup %}<a class="reset" href="/">Reset</a>{% endif %}
         </form>
-        <p class="lookup-summary">
-          {%- if City %}{{ City }}{% if Country %}, {% endif %}{% endif -%}
-          {{- Country -}}
-          {%- if CountryISO %} <span class="badge">{{ CountryISO }}</span>{% endif -%}
-          {%- if ASNOrg %} &middot; {{ ASNOrg }}{% endif -%}
+      </div>
+    </header>
+
+    <main class="sheet">
+      <section class="pass" aria-labelledby="pass-ip">
+        <div class="pass-inner">
+          <div class="pass-main">
+            <div class="pass-head">
+              <span class="label">{% if IP is containing(":") %}IPv6{% else %}IPv4{% endif %} address</span>
+              {% if ExplicitLookup %}
+              <span class="status status-lookup">Looked-up address</span>
+              {% else %}
+              <span class="status">Your address</span>
+              {% endif %}
+            </div>
+            <h1 class="ip{% if IP is containing(":") %} ip-v6{% endif %}" id="pass-ip">{{ IP }}</h1>
+            <div class="cells-wrap"><dl class="cells">
+              {% if City %}<div class="cell"><dt>City</dt><dd>{{ City }}</dd></div>{% endif %}
+              {% if RegionName %}<div class="cell"><dt>Region</dt><dd>{{ RegionName }}</dd></div>{% endif %}
+              {% if PostalCode %}<div class="cell"><dt>Postal code</dt><dd>{{ PostalCode }}</dd></div>{% endif %}
+              {% if Timezone %}<div class="cell"><dt>Time zone</dt><dd>{{ Timezone }}</dd></div>{% endif %}
+              {% if ASN %}<div class="cell"><dt>ASN</dt><dd>{{ ASN }}</dd></div>{% endif %}
+              {% if ASNOrg %}<div class="cell cell-wide"><dt>Network</dt><dd>{{ ASNOrg }}</dd></div>{% endif %}
+              <div class="cell cell-num"><dt>Decimal</dt><dd>{{ IPDecimal }}</dd></div>
+            </dl></div>
+          </div>
+          <div class="pass-stub">
+            <div class="dest">
+              <span class="label">Country</span>
+              {% if CountryISO %}<span class="dest-code">{{ CountryISO }}</span>{% endif %}
+              {% if Country %}<span class="dest-name">{{ Country }}</span>{% endif %}
+              {% if not Country and not CountryISO %}<span class="dest-none">No location data for this address.</span>{% endif %}
+            </div>
+            {% if Hostname or Latitude or RegionCode or MetroCode or CountryEU %}
+            <dl class="stub-list">
+              {% if Hostname %}<div><dt>Hostname</dt><dd>{{ Hostname }}</dd></div>{% endif %}
+              {% if Latitude %}<div><dt>Coordinates</dt><dd>{{ Latitude }}, {{ Longitude }}</dd></div>{% endif %}
+              {% if RegionCode %}<div><dt>Region code</dt><dd>{{ RegionCode }}</dd></div>{% endif %}
+              {% if MetroCode %}<div><dt>Metro code</dt><dd>{{ MetroCode }}</dd></div>{% endif %}
+              {% if CountryEU %}<div><dt>EU member</dt><dd>Yes</dd></div>{% endif %}
+            </dl>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="map-panel" aria-labelledby="map-title">
+        <h2 class="panel-title" id="map-title">Approximate location</h2>
+        {% if Latitude %}
+        <iframe
+          class="map"
+          title="Map of the approximate location of {{ IP }}"
+          loading="lazy"
+          src="https://www.openstreetmap.org/export/embed.html?bbox={{ BoxLonLeft }}%2C{{ BoxLatBottom }}%2C{{ BoxLonRight }}%2C{{ BoxLatTop }}&amp;layer=mapnik&amp;marker={{ Latitude }}%2C{{ Longitude }}"
+        ></iframe>
+        {% else %}
+        <p class="map-empty">No coordinates are available for this address.</p>
+        {% endif %}
+        <p class="map-note">
+          IP geolocation by <a href="https://www.maxmind.com">MaxMind</a> /
+          <a href="https://db-ip.com">DB-IP</a> /
+          <a href="https://ip66.dev">ip66.dev</a>. Locations are approximate.
         </p>
-      </div>
+      </section>
 
-      <!-- Details -->
-      <div class="columns" id="details">
-        <div class="card">
-          <div class="card-head">Network &amp; Location</div>
-          <div class="card-body">
-            <table class="kv">
-              <tbody>
-                <tr><th>IP</th><td>{{ IP }}</td></tr>
-                <tr><th>Decimal</th><td>{{ IPDecimal }}</td></tr>
-                {% if Hostname %}<tr><th>Hostname</th><td>{{ Hostname }}</td></tr>{% endif %}
-                {% if ASN %}<tr><th>ASN</th><td>{{ ASN }}</td></tr>{% endif %}
-                {% if ASNOrg %}<tr><th>Organization</th><td>{{ ASNOrg }}</td></tr>{% endif %}
-                {% if Country %}<tr><th>Country</th><td>{{ Country }}</td></tr>{% endif %}
-                {% if CountryISO %}<tr><th>Country ISO</th><td>{{ CountryISO }}</td></tr>{% endif %}
-                {% if CountryEU %}<tr><th>EU Member</th><td>{{ CountryEU }}</td></tr>{% endif %}
-                {% if RegionName %}<tr><th>Region</th><td>{{ RegionName }}</td></tr>{% endif %}
-                {% if RegionCode %}<tr><th>Region Code</th><td>{{ RegionCode }}</td></tr>{% endif %}
-                {% if City %}<tr><th>City</th><td>{{ City }}</td></tr>{% endif %}
-                {% if PostalCode %}<tr><th>Postal Code</th><td>{{ PostalCode }}</td></tr>{% endif %}
-                {% if MetroCode %}<tr><th>Metro Code</th><td>{{ MetroCode }}</td></tr>{% endif %}
-                {% if Latitude %}<tr><th>Latitude</th><td>{{ Latitude }}</td></tr>{% endif %}
-                {% if Longitude %}<tr><th>Longitude</th><td>{{ Longitude }}</td></tr>{% endif %}
-                {% if Timezone %}<tr><th>Timezone</th><td>{{ Timezone }}</td></tr>{% endif %}
-              </tbody>
-            </table>
-          </div>
+      <section class="board" id="board" aria-labelledby="board-title">
+        <div class="board-head">
+          <h2 id="board-title">Commands</h2>
+          <span class="board-meta">Plain text</span>
         </div>
-
-        <div class="card">
-          <div class="card-head">Map</div>
-          {% if Latitude %}
-          <div class="map-frame">
-            <iframe
-              width="100%"
-              height="280"
-              scrolling="no"
-              src="https://www.openstreetmap.org/export/embed.html?bbox={{ BoxLonLeft }}%2C{{ BoxLatBottom }}%2C{{ BoxLonRight }}%2C{{ BoxLatTop }}&amp;layer=mapnik&amp;marker={{ Latitude }}%2C{{ Longitude }}"
-            ></iframe>
-          </div>
-          <p class="map-note">
-            Approximate location. IP Geolocation by
-            <a href="https://www.maxmind.com">MaxMind</a> /
-            <a href="https://db-ip.com">DB-IP</a> /
-            <a href="https://ip66.dev">ip66.dev</a>.
-          </p>
-          {% else %}
-          <div class="card-body">
-            <p style="color: var(--text-dim); font-size: 0.875rem;">No coordinates available for this address.</p>
-          </div>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- API -->
-      <section class="api-section" id="api">
-        <h2>API</h2>
-        <p>All endpoints are available programmatically. Use <code>curl -s</code> to suppress the progress bar.</p>
-
-        <h3>Plain text</h3>
-        <table class="api-table">
+        <p class="board-base">Every path follows <code>curl {{ Host }}</code></p>
+        <table class="board-table">
           <thead>
-            <tr><th>Command</th><th>Response</th></tr>
+            <tr><th scope="col">Path</th><th scope="col">Response</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>curl {{ Host }}{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td><code>{{ IP }}</code></td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ IP }}</td>
             </tr>
             {% if Country %}
             <tr>
-              <td><code>curl {{ Host }}/country{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td><code>{{ Country }}</code></td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/country{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ Country }}</td>
             </tr>
             {% endif %}
             {% if CountryISO %}
             <tr>
-              <td><code>curl {{ Host }}/country-iso{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td><code>{{ CountryISO }}</code></td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/country-iso{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ CountryISO }}</td>
             </tr>
             {% endif %}
             {% if City %}
             <tr>
-              <td><code>curl {{ Host }}/city{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td><code>{{ City }}</code></td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/city{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ City }}</td>
+            </tr>
+            {% endif %}
+            {% if Latitude %}
+            <tr>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/coordinates{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ Latitude }},{{ Longitude }}</td>
             </tr>
             {% endif %}
             {% if ASN %}
             <tr>
-              <td><code>curl {{ Host }}/asn{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td><code>{{ ASN }}</code></td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/asn{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ ASN }}</td>
             </tr>
             {% endif %}
-          </tbody>
-        </table>
-
-        <div class="hint-box">
-          <ul>
-            <li>Set <code>Accept: application/json</code> header for JSON responses.</li>
-            <li>Append <code>?ip=ADDRESS</code> to look up a different IP. Not supported on <code>/port</code>.</li>
-          </ul>
-        </div>
-
-        <h3>JSON</h3>
-        <table class="api-table">
-          <thead>
-            <tr><th>Command</th><th>Description</th></tr>
-          </thead>
-          <tbody>
+            {% if ASNOrg %}
             <tr>
-              <td><code>curl {{ Host }}/json{% if ExplicitLookup %}?ip={{ IP }}{% endif %}</code></td>
-              <td>Full IP information</td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/asn-org{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td>{{ ASNOrg }}</td>
+            </tr>
+            {% endif %}
+            <tr>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/json{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></td>
+              <td class="dim"><a href="#json">Full JSON record</a></td>
             </tr>
             {% if Port %}
             <tr>
-              <td><code>curl {{ Host }}/port/&lt;PORT&gt;</code></td>
-              <td>Port reachability check</td>
+              <td><code><span class="visually-hidden">curl {{ Host }}</span>/port/&lt;PORT&gt;</code></td>
+              <td class="dim"><a href="#port-response">Port reachability</a></td>
             </tr>
             {% endif %}
           </tbody>
         </table>
+        <ul class="board-notes">
+          <li>Click a path to select its full <code>curl</code> command.</li>
+          <li>Send <code>Accept: application/json</code> to get JSON from any endpoint.</li>
+          <li>Add <code>?ip=ADDRESS</code> to look up another address. Not supported on <code>/port</code>.</li>
+          <li>Use <code>curl -s</code> to hide the progress meter.</li>
+        </ul>
+      </section>
 
-        <h3 id="response">Example response</h3>
-        <pre class="json-pre"><code>{{ JSON }}</code></pre>
-
-        {% if Port %}
-        <h3 id="port-response">Port response</h3>
-        <pre class="json-pre"><code>{
+      <section class="json" id="json" aria-labelledby="json-title">
+        <h2 class="section-title" id="json-title">JSON</h2>
+        <div class="json-grid">
+          <figure class="code-block">
+            <figcaption><code>curl {{ Host }}/json{% if ExplicitLookup %}<wbr><mark>?ip={{ IP }}</mark>{% endif %}</code></figcaption>
+            <pre><code>{{ JSON }}</code></pre>
+          </figure>
+          {% if Port %}
+          <figure class="code-block code-example" id="port-response">
+            <figcaption>Example response &middot; <code>curl {{ Host }}/port/443</code></figcaption>
+            <pre><code>{
   "ip": "{{ IP }}",
   "port": 443,
   "reachable": false
 }</code></pre>
-        {% endif %}
+          </figure>
+          {% endif %}
+        </div>
       </section>
 
-      <!-- FAQ -->
-      <section class="faq" id="faq">
-        <h2>FAQ</h2>
-        <details>
-          <summary>How do I force IPv4 or IPv6?</summary>
-          <div class="faq-answer">
-            Pass <code>-4</code> or <code>-6</code> to your client, e.g. <code>curl -4 {{ Host }}</code>.
-          </div>
-        </details>
-        <details>
-          <summary>Is automated use allowed?</summary>
-          <div class="faq-answer">
-            Yes, but please be reasonable with request frequency.
-          </div>
-        </details>
-        <details>
-          <summary>Can I run my own instance?</summary>
-          <div class="faq-answer">
-            Yes. Source code is available on <a href="https://github.com/7a6163/echoip-rs">GitHub</a>.
-          </div>
-        </details>
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <h2 class="section-title" id="faq-title">FAQ</h2>
+        <div class="faq-list">
+          <details>
+            <summary>How do I force IPv4 or IPv6?</summary>
+            <p>Pass <code>-4</code> or <code>-6</code> to your client, e.g. <code>curl -4 {{ Host }}</code>.</p>
+          </details>
+          <details>
+            <summary>Is automated use allowed?</summary>
+            <p>Yes, but please be reasonable with request frequency.</p>
+          </details>
+          <details>
+            <summary>Can I run my own instance?</summary>
+            <p>Yes. The source code is on <a href="https://github.com/7a6163/echoip-rs">GitHub</a>.</p>
+          </details>
+        </div>
       </section>
+    </main>
 
-      <footer class="site-footer">
-        <p>
-          Powered by <a href="https://github.com/7a6163/echoip-rs">echoip</a>.
-          Based on <a href="https://github.com/mpolden/echoip">mpolden/echoip</a>.
-          Licensed under BSD 3-Clause.
-        </p>
-      </footer>
-
-    </div>
+    <footer class="foot">
+      <p>
+        Powered by <a href="https://github.com/7a6163/echoip-rs">echoip</a>.
+        Based on <a href="https://github.com/mpolden/echoip">mpolden/echoip</a>.
+        Licensed under BSD 3-Clause.
+      </p>
+    </footer>
   </body>
 </html>

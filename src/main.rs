@@ -72,8 +72,9 @@ async fn main() {
     // Load templates
     let tera = if Path::new(&config.template).exists() {
         let glob = format!("{}/*", config.template);
-        match tera::Tera::new(&glob) {
-            Ok(t) => {
+        let mut t = tera::Tera::new();
+        match t.load_from_glob(&glob) {
+            Ok(()) => {
                 info!("Loaded templates from {}", config.template);
                 Some(Arc::new(t))
             }

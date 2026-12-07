@@ -31,14 +31,14 @@
         <div class="pass-inner">
           <div class="pass-main">
             <div class="pass-head">
-              <span class="label">{% if IP is containing(":") %}IPv6{% else %}IPv4{% endif %} address</span>
+              <span class="label">{% if ":" in IP %}IPv6{% else %}IPv4{% endif %} address</span>
               {% if ExplicitLookup %}
               <span class="status status-lookup">Looked-up address</span>
               {% else %}
               <span class="status">Your address</span>
               {% endif %}
             </div>
-            <h1 class="ip{% if IP is containing(":") %} ip-v6{% endif %}" id="pass-ip">{{ IP }}</h1>
+            <h1 class="ip{% if ":" in IP %} ip-v6{% endif %}" id="pass-ip">{{ IP }}</h1>
             <div class="cells-wrap"><dl class="cells">
               {% if City %}<div class="cell"><dt>City</dt><dd>{{ City }}</dd></div>{% endif %}
               {% if RegionName %}<div class="cell"><dt>Region</dt><dd>{{ RegionName }}</dd></div>{% endif %}

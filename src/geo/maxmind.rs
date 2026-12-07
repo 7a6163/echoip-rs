@@ -44,7 +44,7 @@ struct SubdivisionInfo {
 struct LocationInfo {
     latitude: Option<f64>,
     longitude: Option<f64>,
-    metro_code: Option<u32>,
+    metro_code: Option<u16>,
     time_zone: Option<String>,
 }
 
@@ -185,7 +185,7 @@ impl GeoProvider for MaxmindProvider {
                 let is_us =
                     record.country.as_ref().and_then(|c| c.iso_code.as_deref()) == Some("US");
                 if metro > 0 && is_us {
-                    city.metro_code = metro;
+                    city.metro_code = metro.into();
                 }
             }
             if let Some(ref tz) = loc.time_zone {

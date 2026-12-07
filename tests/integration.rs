@@ -527,7 +527,9 @@ async fn test_port_rejects_invalid_ip_from_trusted_proxy() {
 async fn test_html_handler() {
     let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
     let glob = format!("{template_dir}/*");
-    let tera = tera::Tera::new(&glob).expect("failed to load templates");
+    let mut tera = tera::Tera::new();
+    tera.load_from_glob(&glob)
+        .expect("failed to load templates");
 
     let config = Config {
         template: template_dir,
@@ -565,7 +567,9 @@ async fn test_html_handler() {
 async fn test_html_handler_with_query_ip() {
     let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
     let glob = format!("{template_dir}/*");
-    let tera = tera::Tera::new(&glob).expect("failed to load templates");
+    let mut tera = tera::Tera::new();
+    tera.load_from_glob(&glob)
+        .expect("failed to load templates");
 
     let config = Config {
         template: template_dir,
@@ -610,7 +614,9 @@ impl echoip::geo::GeoProvider for MarkupDb {
 #[tokio::test]
 async fn test_html_escapes_geo_strings() {
     let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
-    let tera = tera::Tera::new(&format!("{template_dir}/*")).expect("failed to load templates");
+    let mut tera = tera::Tera::new();
+    tera.load_from_glob(&format!("{template_dir}/*"))
+        .expect("failed to load templates");
     let config = Config {
         template: template_dir,
         ..test_config()
@@ -763,7 +769,9 @@ async fn test_root_error_cli() {
 async fn test_root_error_html() {
     let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
     let glob = format!("{template_dir}/*");
-    let tera = tera::Tera::new(&glob).expect("failed to load templates");
+    let mut tera = tera::Tera::new();
+    tera.load_from_glob(&glob)
+        .expect("failed to load templates");
 
     let config = Config {
         template: template_dir,

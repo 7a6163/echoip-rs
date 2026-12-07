@@ -17,12 +17,14 @@
           <a href="#json">JSON</a>
           <a href="#faq">FAQ</a>
         </nav>
+        {% if not NoCustomIP %}
         <form class="lookup" action="/" method="GET" role="search">
           <label class="visually-hidden" for="lookup-ip">IP address to look up</label>
           <input id="lookup-ip" type="text" name="ip" value="{{ IP }}" placeholder="IPv4 or IPv6 address" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button type="submit">Look up</button>
           {% if ExplicitLookup %}<a class="reset" href="/">Reset</a>{% endif %}
         </form>
+        {% endif %}
       </div>
     </header>
 
@@ -154,7 +156,7 @@
         <ul class="board-notes">
           <li>Click a path to select its full <code>curl</code> command.</li>
           <li>Send <code>Accept: application/json</code> to get JSON from any endpoint.</li>
-          <li>Add <code>?ip=ADDRESS</code> to look up another address. Not supported on <code>/port</code>.</li>
+          {% if not NoCustomIP %}<li>Add <code>?ip=ADDRESS</code> to look up another address. Not supported on <code>/port</code>.</li>{% endif %}
           <li>Use <code>curl -s</code> to hide the progress meter.</li>
         </ul>
       </section>

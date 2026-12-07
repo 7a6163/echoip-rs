@@ -100,6 +100,9 @@ async fn main() {
     if config.sponsor {
         info!("Enabling sponsor logo");
     }
+    if config.no_custom_ip {
+        info!("Disabling custom IP lookup");
+    }
     if !config.trusted_headers.is_empty() {
         info!(
             "Trusting remote IP from header(s): {}",

@@ -77,6 +77,7 @@ mod helpers {
             cache_size: 100,
             profile: false,
             sponsor: false,
+            no_custom_ip: false,
             trusted_headers: vec![],
             trusted_proxies: vec![],
             ip66_db: None,
@@ -351,6 +352,48 @@ async fn test_query_ip_override() {
     let (body, status) = http_get(&format!("{base}/ip?ip=8.8.8.8"), "", "").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, "8.8.8.8\n");
+}
+
+#[tokio::test]
+async fn test_no_custom_ip_ignores_query() {
+    let config = Config {
+        no_custom_ip: true,
+        ..test_config()
+    };
+    let base = start_server(Arc::new(TestDb), config).await;
+
+    let (body, status) = http_get(&format!("{base}/ip?ip=8.8.8.8"), "", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, "127.0.0.1\n");
+
+    let (body, _) = http_get(
+        &format!("{base}/json?ip=8.8.8.8"),
+        "application/json",
+        "curl/7.0",
+    )
+    .await;
+    let json: serde_json::Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(json["ip"], "127.0.0.1");
+}
+
+#[tokio::test]
+async fn test_no_custom_ip_hides_lookup_form() {
+    let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
+    let mut tera = tera::Tera::new();
+    tera.load_from_glob(&format!("{template_dir}/*"))
+        .expect("failed to load templates");
+    let config = Config {
+        template: template_dir,
+        no_custom_ip: true,
+        ..test_config()
+    };
+    let base = start_server_with_tera(Arc::new(TestDb), config, Some(Arc::new(tera))).await;
+
+    let (body, status) = http_get(&format!("{base}/?ip=8.8.8.8"), "text/html", "Mozilla/5.0").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!body.contains("8.8.8.8"));
+    assert!(!body.contains(r#"name="ip""#));
+    assert!(!body.contains("?ip=ADDRESS"));
 }
 
 #[tokio::test]

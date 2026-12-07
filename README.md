@@ -74,7 +74,7 @@ Pass `-4` or `-6` to your client to switch between IPv4 and IPv6 lookup.
 - Country, city, ASN lookup via MaxMind GeoIP2 or ip66.dev
 - Pluggable geo provider with automatic fallback (MaxMind primary, ip66.dev fallback, or vice versa)
 - Port reachability testing
-- Custom IP lookup via `?ip=` query parameter (all endpoints except `/port`)
+- Custom IP lookup via `?ip=` query parameter (all endpoints except `/port`; disable with `-L`)
 - LRU response cache
 - Auto-download databases on startup via `GEOIP_LICENSE_KEY` env var
 - Periodic database updates with hot-reload (no restart needed)
@@ -165,6 +165,7 @@ Options:
   -C, --cache-size <CACHE_SIZE>          Size of response cache (0 to disable) [default: 0]
   -P, --profile                          Enable profiling/debug handlers
   -s, --sponsor                          Show sponsor logo
+  -L, --no-custom-ip                     Disable custom IP lookup (?ip=)
   -H, --trusted-header <TRUSTED_HEADER>  Headers to trust for remote IP (repeatable)
       --trusted-proxy <TRUSTED_PROXIES>  Proxy IP/CIDR allowed to set trusted headers (repeatable)
       --ip66-db <IP66_DB>                Path to ip66.dev MMDB database

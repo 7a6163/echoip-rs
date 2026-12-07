@@ -25,7 +25,7 @@ dns-lookup = "4"
 flate2 = "1"
 ipnet = "2"
 lru = "0.19"
-maxminddb = "0.27"
+maxminddb = "0.33"
 num-bigint = "0.5"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde = { version = "1", features = ["derive"] }

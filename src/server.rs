@@ -37,20 +37,30 @@ fn attach_user_agent(resp: &mut response::Response, headers: &HeaderMap) {
     };
 }
 
+/// Client IP from `?ip=` (unless `-L`), then trusted headers, then the socket address.
+pub fn client_ip(
+    state: &AppState,
+    headers: &HeaderMap,
+    query_ip: Option<&str>,
+    remote_addr: Option<IpAddr>,
+) -> Result<IpAddr, AppError> {
+    ip_util::extract_ip(
+        &state.config.trusted_headers,
+        &state.config.trusted_proxies,
+        headers,
+        query_ip.filter(|_| !state.config.no_custom_ip),
+        remote_addr,
+    )
+    .map_err(|e| AppError::bad_request(&e).into_json())
+}
+
 pub async fn build_response(
     state: &AppState,
     headers: &HeaderMap,
     query_ip: Option<&str>,
     remote_addr: Option<IpAddr>,
 ) -> Result<response::Response, AppError> {
-    let ip = ip_util::extract_ip(
-        &state.config.trusted_headers,
-        &state.config.trusted_proxies,
-        headers,
-        query_ip,
-        remote_addr,
-    )
-    .map_err(|e| AppError::bad_request(&e).into_json())?;
+    let ip = client_ip(state, headers, query_ip, remote_addr)?;
 
     // Check cache
     {

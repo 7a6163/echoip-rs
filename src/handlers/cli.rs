@@ -25,14 +25,7 @@ pub async fn ip_handler(
     remote: axum::extract::ConnectInfo<std::net::SocketAddr>,
 ) -> Result<impl IntoResponse, AppError> {
     let query_ip = query.get("ip").map(|s| s.as_str());
-    let ip = crate::ip_util::extract_ip(
-        &state.config.trusted_headers,
-        &state.config.trusted_proxies,
-        &headers,
-        query_ip,
-        Some(remote.0.ip()),
-    )
-    .map_err(|e| AppError::bad_request(&e).into_json())?;
+    let ip = crate::server::client_ip(&state, &headers, query_ip, Some(remote.0.ip()))?;
     Ok(format!("{ip}\n"))
 }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.0] - 2026-12-07
+
+### Added
+
+- `-L` / `--no-custom-ip` disables custom IP lookup, matching the Go echoip flag. With it set, `?ip=` is ignored on every endpoint and the HTML page hides the lookup form
+
 ## [1.5.1] - 2026-12-07
 
 ### Changed

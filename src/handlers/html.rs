@@ -52,7 +52,11 @@ pub async fn html_handler(
     ctx.insert("JSON", &json_str);
     ctx.insert("Port", &state.config.port_lookup);
     ctx.insert("Sponsor", &state.config.sponsor);
-    ctx.insert("ExplicitLookup", &query.contains_key("ip"));
+    ctx.insert(
+        "ExplicitLookup",
+        &(!state.config.no_custom_ip && query.contains_key("ip")),
+    );
+    ctx.insert("NoCustomIP", &state.config.no_custom_ip);
 
     let html = tera
         .render("index.html", &ctx)

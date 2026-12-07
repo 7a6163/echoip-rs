@@ -44,6 +44,10 @@ pub struct Config {
     #[arg(short = 's', long = "sponsor")]
     pub sponsor: bool,
 
+    /// Disable custom IP lookup (?ip=)
+    #[arg(short = 'L', long = "no-custom-ip")]
+    pub no_custom_ip: bool,
+
     /// Headers to trust for remote IP (repeatable)
     #[arg(short = 'H', long = "trusted-header")]
     pub trusted_headers: Vec<String>,
@@ -103,6 +107,7 @@ mod tests {
             cache_size: 0,
             profile: false,
             sponsor: false,
+            no_custom_ip: false,
             trusted_headers: vec![],
             trusted_proxies: vec![],
             ip66_db: None,
@@ -126,6 +131,7 @@ mod tests {
             cache_size: 0,
             profile: false,
             sponsor: false,
+            no_custom_ip: false,
             trusted_headers: vec![],
             trusted_proxies: vec![],
             ip66_db: None,

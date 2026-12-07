@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0] - 2026-12-07
+
+### Changed
+
+- Redesigned the HTML page. The address, location and network details now sit on one card. A command board lists every plain-text endpoint with its response for the shown address; clicking a path selects the full `curl` command. The page adds dark mode and a phone layout, and still loads no JavaScript, web fonts or CDN assets. The OpenStreetMap embed and the DB-IP attribution remain
+- **Breaking for custom templates:** pages are now rendered with Tera 2. Templates passed with `-t` must parse under Tera 2; for example, `IP is containing(":")` becomes `":" in IP`. If a template fails to load, the server logs a warning and serves plain text instead of HTML
+- Update dependencies: `tera` 2.4, `maxminddb` 0.33, `tower-http` 0.7, `dns-lookup` 4, `num-bigint` 0.5
+
 ## [1.4.2] - 2026-12-07
 
 ### Security

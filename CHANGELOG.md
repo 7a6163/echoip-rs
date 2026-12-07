@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+
+- In dark mode, the `?ip=` marks in the command board and the JSON caption are yellow text without a fill, so a column of lookups no longer outshouts the address
+
 ## [1.5.0] - 2026-12-07
 
 ### Changed

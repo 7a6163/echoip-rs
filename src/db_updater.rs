@@ -603,17 +603,56 @@ mod tests {
         std::fs::remove_file(&tmp).ok();
     }
 
+    /// Updater whose requests all fail offline: traffic goes to a closed local proxy port.
+    fn offline_updater(data_dir: PathBuf, auth: Option<MaxmindAuth>) -> DbUpdater {
+        let closed = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let client = reqwest::Client::builder()
+            .proxy(reqwest::Proxy::all(format!("http://{closed}")).unwrap())
+            .build()
+            .unwrap();
+        DbUpdater {
+            data_dir,
+            auth,
+            client,
+        }
+    }
+
     #[tokio::test]
     async fn test_download_all_no_auth() {
         let tmp_dir = std::env::temp_dir().join("echoip_test_download_no_auth");
-        let updater = DbUpdater::new(tmp_dir.clone(), None);
-        let result = updater.download_all().await;
+        let result = offline_updater(tmp_dir.clone(), None).download_all().await;
         // Without auth, MaxMind databases should not be downloaded
         assert!(result.country_path.is_none());
         assert!(result.city_path.is_none());
         assert!(result.asn_path.is_none());
-        // ip66 download will likely fail in test environment but shouldn't panic
         std::fs::remove_dir_all(&tmp_dir).ok();
+    }
+
+    #[tokio::test]
+    async fn test_download_all_failure_keeps_installed_dbs() {
+        let dir = std::env::temp_dir().join("echoip_test_download_all_keep");
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in [
+            "GeoLite2-Country.mmdb",
+            "GeoLite2-ASN.mmdb",
+            "dbip-city-lite.mmdb",
+        ] {
+            std::fs::write(dir.join(name), b"installed").unwrap();
+        }
+        let auth = MaxmindAuth::LegacyKey("dummy".into());
+        let result = offline_updater(dir.clone(), Some(auth))
+            .download_all()
+            .await;
+
+        assert_eq!(result.country_path, Some(dir.join("GeoLite2-Country.mmdb")));
+        assert_eq!(result.city_path, None);
+        assert_eq!(result.asn_path, Some(dir.join("GeoLite2-ASN.mmdb")));
+        assert_eq!(result.dbip_city_path, Some(dir.join("dbip-city-lite.mmdb")));
+        assert_eq!(result.ip66_path, None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

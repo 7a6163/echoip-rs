@@ -505,6 +505,25 @@ async fn test_port_ignores_spoofed_forwarded_for() {
 }
 
 #[tokio::test]
+async fn test_port_rejects_invalid_ip_from_trusted_proxy() {
+    let config = Config {
+        trusted_headers: vec!["X-Forwarded-For".to_string()],
+        trusted_proxies: localhost_proxy(),
+        ..test_config()
+    };
+    let base = start_server(Arc::new(TestDb), config).await;
+
+    let client = reqwest::Client::new();
+    let resp = client
+        .get(format!("{base}/port/9"))
+        .header("X-Forwarded-For", "not-an-ip")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn test_html_handler() {
     let template_dir = format!("{}/html", env!("CARGO_MANIFEST_DIR"));
     let glob = format!("{template_dir}/*");
